@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0F172A">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Schach-Coach</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="logo">♞ <b>Schach-Coach</b></div>
+  <nav>
+    <button class="tab aktiv" data-tab="spielen">Spielen</button>
+    <button class="tab" data-tab="analyse">Analyse</button>
+    <button class="tab" data-tab="info">Info</button>
+  </nav>
+</header>
+
+<main>
+<!-- SPIELEN -->
+<section id="spielen" class="seite">
+  <div id="setup" class="karte">
+    <h2>Gegen den Coach spielen</h2>
+    <p class="leise">Nach jedem deiner Züge sagt dir Stockfish, wie gut er war.</p>
+    <label>Deine Farbe
+      <select id="farbe"><option value="w">Weiß</option><option value="b">Schwarz</option><option value="z">Zufall</option></select>
+    </label>
+    <label>Gegner
+      <select id="stufe"></select>
+    </label>
+    <button id="start" class="haupt">Partie starten</button>
+    <div id="historie"></div>
+  </div>
+
+  <div id="spiel" class="spielbereich" hidden>
+    <div class="brettzeile">
+      <div class="evalbalken" id="evalbalken"><div id="evalweiss"></div></div>
+      <div id="brett1" class="brett"></div>
+    </div>
+    <div class="seite-rechts">
+      <div class="karte" id="rueckmeldung"><div class="leise">Mach deinen ersten Zug.</div></div>
+      <div class="knopfzeile">
+        <button id="tipp">💡 Tipp</button>
+        <button id="zurueck">↩ Zurück</button>
+        <button id="remis">½ Remis</button>
+        <button id="aufgeben">Aufgeben</button>
+      </div>
+      <div class="karte"><div class="titelchen">ZÜGE</div><div id="zugliste1" class="zugliste"></div></div>
+    </div>
+  </div>
+
+  <div id="ende" class="karte" hidden></div>
+</section>
+
+<!-- ANALYSE -->
+<section id="analyse" class="seite" hidden>
+  <div id="pgnbox" class="karte">
+    <h2>Partie analysieren</h2>
+    <p class="leise">Füge eine Partie im PGN-Format ein (bei chess.com: Teilen, dann PGN kopieren).</p>
+    <textarea id="pgn" rows="6" placeholder="1. e4 e5 2. Nf3 Nc6 ..."></textarea>
+    <button id="analysiere" class="haupt">Analysieren</button>
+    <div id="fortschritt" class="leise"></div>
+  </div>
+  <div id="analysebereich" class="spielbereich" hidden>
+    <div class="brettzeile">
+      <div class="evalbalken" id="evalbalken2"><div id="evalweiss2"></div></div>
+      <div id="brett2" class="brett"></div>
+    </div>
+    <div class="seite-rechts">
+      <div class="knopfzeile">
+        <button id="a-anfang">⏮</button><button id="a-zurueck">◀</button><button id="a-vor">▶</button><button id="a-ende">⏭</button><button id="a-drehen">⇅</button>
+      </div>
+      <div class="karte" id="a-info"></div>
+      <div class="karte"><div class="titelchen">ZÜGE</div><div id="zugliste2" class="zugliste"></div></div>
+      <button id="neue-analyse">Andere Partie</button>
+    </div>
+  </div>
+</section>
+
+<!-- INFO -->
+<section id="info" class="seite" hidden>
+  <div class="karte">
+    <h2>Über diese App</h2>
+    <p>Kostenlos, ohne Konto, ohne Werbung. Alles läuft direkt auf deinem Gerät: Die Schach-Engine Stockfish rechnet im Browser. Deine Partien verlassen dein Handy nicht.</p>
+    <p class="leise">Tipp: Im Browser-Menü „Zum Startbildschirm hinzufügen“ wählen, dann startet sie wie eine App und funktioniert auch ohne Internet.</p>
+    <h3>Was die Bewertungen heißen</h3>
+    <div id="legende"></div>
+    <h3>Was diese Version (noch) nicht kann</h3>
+    <ul class="leise">
+      <li>Keine ausführlichen Erklärungen „Warum war das schlecht?“ (die gibt es im Windows-Programm)</li>
+      <li>Keine Bewertungen „Brillant“ und „Toller Zug“</li>
+      <li>Kein Training mit Taktik-Aufgaben und Eröffnungen</li>
+      <li>Das Lite-Stockfish ist kleiner und etwas schwächer als die Vollversion, für Menschen reicht es dicke.</li>
+      <li>Bauernumwandlung geht automatisch in eine Dame.</li>
+    </ul>
+    <h3>Lizenzen</h3>
+    <p class="leise">Engine: Stockfish 19 (GPLv3, <a href="lib/LICENSE-stockfish-GPL3.txt">Lizenztext</a>), im Browser als stockfish.js. Regeln: chess.js (BSD-2). Der Quelltext dieser App ist unverschlüsselt im Ordner und kann jederzeit gelesen werden.</p>
+  </div>
+</section>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>

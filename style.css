@@ -1,0 +1,52 @@
+:root{--bg:#0F172A;--karte:#1B2336;--rand:#2B3650;--text:#F8FAFC;--leise:#94A3B8;--gruen:#81B64C;--gruen2:#6A9A3B;--hell:#E2E8F0;--dunkel:#5B7DA8}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+body{padding-bottom:env(safe-area-inset-bottom)}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;background:var(--karte);border-bottom:1px solid var(--rand);position:sticky;top:0;z-index:5;flex-wrap:wrap}
+.logo{font-size:18px}
+nav{display:flex;gap:4px}
+.tab{background:none;border:0;color:var(--leise);font-size:15px;padding:8px 12px;border-radius:8px;cursor:pointer}
+.tab.aktiv{background:#334155;color:var(--gruen);font-weight:600}
+main{max-width:1000px;margin:0 auto;padding:12px}
+h2{margin:0 0 6px;font-size:22px}h3{margin:18px 0 6px}
+.karte{background:var(--karte);border:1px solid var(--rand);border-radius:14px;padding:14px;margin-bottom:12px}
+.leise{color:var(--leise)}
+.titelchen{color:var(--leise);font-size:12px;font-weight:700;letter-spacing:.06em;margin-bottom:6px}
+label{display:block;margin:12px 0;color:var(--leise);font-size:14px}
+select,textarea{display:block;width:100%;margin-top:4px;padding:11px;border-radius:10px;border:1px solid var(--rand);background:var(--bg);color:var(--text);font-size:16px;font-family:inherit}
+button{font:inherit;font-size:15px;background:#26314A;color:var(--text);border:0;border-radius:10px;padding:10px 14px;cursor:pointer}
+button:hover:not(:disabled){background:#34425F}button:disabled{opacity:.45;cursor:default}
+button.haupt{background:var(--gruen);color:var(--bg);font-weight:700;width:100%;padding:13px;margin-top:6px;font-size:17px}
+button.haupt:hover:not(:disabled){background:var(--gruen2)}
+.spielbereich{display:grid;grid-template-columns:minmax(0,560px) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:760px){.spielbereich{grid-template-columns:1fr}}
+.brettzeile{display:flex;gap:6px;align-items:stretch}
+.evalbalken{width:14px;border-radius:6px;background:#111;overflow:hidden;position:relative;flex:none;border:1px solid var(--rand)}
+.evalbalken>div{position:absolute;left:0;right:0;bottom:0;background:#F1F5F9;height:50%;transition:height .4s}
+.brett{flex:1;aspect-ratio:1;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);border-radius:8px;overflow:hidden;user-select:none;touch-action:manipulation}
+.feld{position:relative;display:flex;align-items:center;justify-content:center;font-size:min(9vw,52px);line-height:1;cursor:pointer}
+.feld.h{background:var(--hell)}.feld.d{background:var(--dunkel)}
+.feld.letzt::before{content:"";position:absolute;inset:0;background:rgba(245,216,74,.5)}
+.feld.sel::before{content:"";position:absolute;inset:0;background:rgba(245,216,74,.75)}
+.feld.tipp::before{content:"";position:absolute;inset:0;background:rgba(129,182,76,.7)}
+.feld.ziel::after{content:"";position:absolute;width:28%;height:28%;border-radius:50%;background:rgba(30,41,59,.4)}
+.feld.ziel.schlag::after{width:92%;height:92%;background:none;border:5px solid rgba(30,41,59,.4)}
+.feld.schach{box-shadow:inset 0 0 0 4px rgba(202,52,49,.9)}
+.figur{position:relative;z-index:1;text-shadow:0 0 2px #000,0 0 2px #000}
+.figur.w{color:#fff}.figur.s{color:#111;text-shadow:0 0 2px #fff}
+.koord{position:absolute;font-size:10px;font-weight:700;z-index:1}
+.koord.u{right:3px;bottom:1px}.koord.l{left:3px;top:1px}
+.feld.h .koord{color:var(--dunkel)}.feld.d .koord{color:var(--hell)}
+.knopfzeile{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.knopfzeile button{flex:1;min-width:70px}
+.zugliste{display:flex;flex-wrap:wrap;gap:2px 10px;font-family:ui-monospace,Consolas,monospace;font-size:15px;max-height:220px;overflow:auto;align-content:flex-start}
+.zugliste .nr{color:var(--leise)}
+.zugliste .zug{cursor:pointer;padding:1px 3px;border-radius:5px;white-space:nowrap}
+.zugliste .zug.jetzt{background:var(--gruen);color:var(--bg)}
+.chip{display:inline-block;min-width:22px;text-align:center;border-radius:6px;padding:0 5px;margin-left:3px;font-size:12px;font-weight:800;color:#0F172A}
+.rueck-titel{font-weight:700;font-size:17px;margin-bottom:4px}
+.eloliste div{padding:4px 0;border-bottom:1px solid var(--rand);display:flex;justify-content:space-between}
+.gross{font-size:42px;font-weight:800;color:var(--gruen)}
+.stufen{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.leg{display:flex;gap:10px;align-items:center;margin:6px 0}
+a{color:var(--gruen)}[hidden]{display:none!important}
