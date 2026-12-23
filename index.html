@@ -15,6 +15,7 @@
   <div class="logo">♞ <b>Schach-Coach</b></div>
   <nav>
     <button class="tab aktiv" data-tab="spielen">Spielen</button>
+    <button class="tab" data-tab="training">Training</button>
     <button class="tab" data-tab="analyse">Analyse</button>
     <button class="tab" data-tab="info">Info</button>
   </nav>
@@ -56,6 +57,27 @@
   <div id="ende" class="karte" hidden></div>
 </section>
 
+<!-- TRAINING -->
+<section id="training" class="seite" hidden>
+  <div id="m-wahl" class="karte">
+    <h2>Gewinnen ohne Patt</h2>
+    <p class="leise">Setz den König matt. Der Computer verteidigt sich und spielt auf Patt.</p>
+    <div id="m-liste"></div>
+  </div>
+  <div id="m-spiel" class="spielbereich" hidden>
+    <div class="brettzeile"><div id="brett3" class="brett"></div></div>
+    <div class="seite-rechts">
+      <div class="karte"><h3 id="m-name" class="oben"></h3><div id="m-meldung" aria-live="polite"></div></div>
+      <div class="knopfzeile">
+        <button id="m-tipp">💡 Tipp</button>
+        <button id="m-zurueck">↩ Zug zurück</button>
+        <button id="m-neu">Andere Stellung</button>
+        <button id="m-andere">Andere Übung</button>
+      </div>
+    </div>
+  </div>
+</section>
+
 <!-- ANALYSE -->
 <section id="analyse" class="seite" hidden>
   <div id="pgnbox" class="karte">
@@ -89,11 +111,13 @@
     <p class="leise">Tipp: Im Browser-Menü „Zum Startbildschirm hinzufügen“ wählen, dann startet sie wie eine App und funktioniert auch ohne Internet.</p>
     <h3>Was die Bewertungen heißen</h3>
     <div id="legende"></div>
+    <h3>Genauigkeit</h3>
+    <p class="leise">Die Zahl mit dem ≈ ist eine Schätzung nach Art von chess.com. Deren Formel ist nicht öffentlich, deshalb weicht sie meistens ein paar Punkte ab.</p>
     <h3>Was diese Version (noch) nicht kann</h3>
     <ul class="leise">
       <li>Keine ausführlichen Erklärungen „Warum war das schlecht?“ (die gibt es im Windows-Programm)</li>
       <li>Keine Bewertungen „Brillant“ und „Toller Zug“</li>
-      <li>Kein Training mit Taktik-Aufgaben und Eröffnungen</li>
+      <li>Kein Training mit Taktik-Aufgaben, Eröffnungen und deinen eigenen Fehlern</li>
       <li>Das Lite-Stockfish ist kleiner und etwas schwächer als die Vollversion, für Menschen reicht es dicke.</li>
       <li>Bauernumwandlung geht automatisch in eine Dame.</li>
     </ul>

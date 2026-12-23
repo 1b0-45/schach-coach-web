@@ -1,4 +1,5 @@
 import { Chess } from './lib/chess.js';
+import * as matt from './matt.js';
 
 /* ---------- Kleinkram ---------- */
 const $ = (id) => document.getElementById(id);
@@ -14,13 +15,13 @@ const STUFEN_GRENZEN = [[2, 'Hervorragend'], [5, 'Gut'], [10, 'Ungenauigkeit'], 
 const chip = (stufe) => stufe && ZEICHEN[stufe] ? `<span class="chip" style="background:${FARBE[stufe]}">${ZEICHEN[stufe]}</span>` : '';
 const wc = (cp) => 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * cp)) - 1);        // Gewinnchance von Weiß in %
 const wcFarbe = (cp, farbe) => (farbe === 'w' ? wc(cp) : 100 - wc(cp));
-const genauZug = (v) => Math.max(0, Math.min(100, 103.1668 * Math.exp(-0.04354 * v) - 3.1669));
+/* Genauigkeit einer Partie, so nah wie möglich an der Zahl von chess.com. Deren Formel ist nicht öffentlich, deshalb ist das
+   eine Schätzung (≈): Jeder Zug bekommt je nach Verlust einen Wert von 0 bis 1, der Durchschnitt wird auf die Skala von
+   chess.com umgerechnet. Die Zahlen sind an echten Partien geeicht, wie im Windows-Programm (genauigkeit.py). */
 function genauigkeit(verluste) {
   if (!verluste.length) return null;
-  const w = verluste.map((v) => Math.max(0.5, genauZug(v)));
-  const mittel = w.reduce((a, b) => a + b, 0) / w.length;
-  const harm = w.length / w.reduce((a, b) => a + 1 / b, 0);
-  return (mittel + harm) / 2;
+  const mittel = verluste.reduce((a, v) => a + Math.exp(-0.05 * Math.max(0, v)), 0) / verluste.length;
+  return Math.max(0, Math.min(100, -99.9 + 202.2 * mittel));
 }
 const stufeVon = (verlust, warBester) => {
   if (warBester) return 'Bester';
@@ -75,7 +76,7 @@ class Engine {
     return p;
   }
   /** Bewertung einer Stellung (mit Zwischenspeicher): {cp aus Sicht Weiß, best} */
-  async bewerte(fen, depth = 11) {
+  async bewerte(fen, depth = 12) {
     const schluessel = fen.split(' ').slice(0, 4).join(' ') + depth;
     if (this.cache.has(schluessel)) return this.cache.get(schluessel);
     const r = await this.analyse(fen, { depth });
@@ -120,7 +121,7 @@ async function botZug(engine, fen, stufe) {
 /* ---------- Brett ---------- */
 class BrettAnsicht {
   constructor(el, beiKlick) { this.el = el; this.beiKlick = beiKlick; this.gedreht = false; }
-  zeige(chess, { letzt = null, sel = null, ziele = [], tipp = [] } = {}) {
+  zeige(chess, { letzt = null, sel = null, ziele = [], tipp = [], gesperrt = [] } = {}) {
     const brett = chess.board();   // Reihe 8 zuerst
     const imSchach = chess.inCheck() ? chess.turn() : null;
     let html = '';
@@ -133,6 +134,7 @@ class BrettAnsicht {
       if (letzt && (letzt.from === feld || letzt.to === feld)) kl.push('letzt');
       if (sel === feld) kl.push('sel');
       if (tipp.includes(feld)) kl.push('tipp');
+      if (gesperrt.includes(feld)) kl.push('gesperrt');
       const ziel = ziele.find((z) => z.to === feld);
       if (ziel) { kl.push('ziel'); if (p || ziel.flags.includes('e')) kl.push('schlag'); }
       if (p && p.type === 'k' && p.color === imSchach) kl.push('schach');
@@ -274,10 +276,10 @@ function pruefeEnde(aufgegeben = false, remis = false) {
   const zahl = {}; meine.forEach((p) => { zahl[p.stufe] = (zahl[p.stufe] || 0) + 1; });
   const schlimm = meine.reduce((a, p) => (!a || p.verlust > a.verlust ? p : a), null);
   const hist = laden('sc_hist', []);
-  if (meine.length) { hist.unshift({ datum: new Date().toLocaleDateString('de-DE'), stufe: STUFEN[spiel.stufe].name.split(' (')[0], ergebnis, genau: Math.round(genau) }); speichern('sc_hist', hist.slice(0, 15)); }
+  if (meine.length) { hist.unshift({ datum: new Date().toLocaleDateString('de-DE'), stufe: STUFEN[spiel.stufe].name.split(' (')[0], ergebnis, genau: Math.round(genau), neu: true }); speichern('sc_hist', hist.slice(0, 15)); }
   const e = $('ende'); e.hidden = false; $('spiel').hidden = true;
   const pgn = c.pgn();
-  e.innerHTML = `<h2>${titel}</h2><div class="gross">${genau == null ? '–' : Math.round(genau) + ' %'}</div><div class="leise">deiner Züge waren genau (${meine.length} Züge bewertet, ${spiel.tipps} Tipps)</div>
+  e.innerHTML = `<h2>${titel}</h2><div class="gross">${genau == null ? '–' : '≈ ' + Math.round(genau) + ' %'}</div><div class="leise">Genauigkeit, geschätzt nach Art von chess.com. Bewertete Züge: ${meine.length}, Tipps: ${spiel.tipps}</div>
     <div class="stufen">${Object.keys(ZEICHEN).filter((s) => zahl[s]).map((s) => `${chip(s)} ${zahl[s]}`).join(' &nbsp; ')}</div>
     ${schlimm && schlimm.verlust >= 10 ? `<p>Größter Fehler: <b>${de(schlimm.san)}</b> (−${Math.round(schlimm.verlust)} %).</p>` : '<p>Kein großer Fehler. Das war sauber.</p>'}
     <button class="haupt" id="nochmal">Neue Partie</button><button id="kopiere" style="width:100%;margin-top:8px">PGN kopieren (zum Analysieren)</button>`;
@@ -313,7 +315,7 @@ $('remis').addEventListener('click', async () => {
 
 function zeigeHistorie() {
   const h = laden('sc_hist', []);
-  $('historie').innerHTML = h.length ? `<h3>Deine letzten Partien</h3><div class="eloliste">${h.map((x) => `<div><span>${x.datum} · ${x.stufe}</span><span>${x.ergebnis} · ${x.genau} %</span></div>`).join('')}</div>` : '';
+  $('historie').innerHTML = h.length ? `<h3>Deine letzten Partien</h3><div class="eloliste">${h.map((x) => `<div><span>${x.datum} · ${x.stufe}</span><span>${x.ergebnis} · ${x.neu ? `≈ ${x.genau} %` : `${x.genau} % (alte Rechnung)`}</span></div>`).join('')}</div>` : '';
 }
 zeigeHistorie();
 
@@ -335,7 +337,7 @@ $('analysiere').addEventListener('click', async () => {
     for (let i = 0; i < fens.length; i++) {
       $('fortschritt').textContent = `Analysiere Stellung ${i + 1} von ${fens.length} ...`;
       const t = new Chess(fens[i]);
-      evals.push(t.isCheckmate() ? { cp: t.turn() === 'w' ? -10000 : 10000, best: null } : t.isDraw() ? { cp: 0, best: null } : await engine.bewerte(fens[i], 10));
+      evals.push(t.isCheckmate() ? { cp: t.turn() === 'w' ? -10000 : 10000, best: null } : t.isDraw() ? { cp: 0, best: null } : await engine.bewerte(fens[i]));
     }
   } catch (e) { $('fortschritt').textContent = 'Fehler: ' + e; $('analysiere').disabled = false; return; }
   const plies = zuege.map((z, i) => {
@@ -350,9 +352,10 @@ $('analysiere').addEventListener('click', async () => {
   zeichne2();
 });
 function infoText() {
-  const g = (f) => { const x = genauigkeit(analyse.plies.filter((p) => p.von === f).map((p) => p.verlust)); return x == null ? '–' : Math.round(x) + ' %'; };
+  const g = (f) => { const x = genauigkeit(analyse.plies.filter((p) => p.von === f).map((p) => p.verlust)); return x == null ? '–' : '≈ ' + Math.round(x) + ' %'; };
   const k = analyse.kopf || {};
-  return `<b>${k.White || 'Weiß'} – ${k.Black || 'Schwarz'}</b> ${k.Result || ''}<div class="leise">Genauigkeit: Weiß ${g('w')} · Schwarz ${g('b')}</div>`;
+  const wer = (name, sonst) => (name && name !== '?' ? name.replace(/[<>&]/g, '') : sonst);
+  return `<b>${wer(k.White, 'Weiß')} – ${wer(k.Black, 'Schwarz')}</b> ${k.Result || ''}<div class="leise">Genauigkeit: Weiß ${g('w')} · Schwarz ${g('b')}</div>`;
 }
 function zeichne2() {
   const c = new Chess(analyse.fens[analyse.jetzt]);
@@ -376,5 +379,127 @@ $('a-drehen').onclick = () => { analyse.gedreht = !analyse.gedreht; zeichne2(); 
 $('neue-analyse').onclick = () => { $('analysebereich').hidden = true; $('pgnbox').hidden = false; };
 document.addEventListener('keydown', (e) => { if (!$('analyse').hidden && !$('analysebereich').hidden) { if (e.key === 'ArrowRight') $('a-vor').click(); if (e.key === 'ArrowLeft') $('a-zurueck').click(); } });
 
-if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
-window.__sc = { spiel, analyse, engine, STUFEN };   // zum Testen im Browser
+/* ---------- TRAINING: gewinnen ohne Patt (Regeln in matt.js) ---------- */
+const uebung = { chess: null, art: null, ich: 'w', zuege: 0, hilfe: false, tipps: 0, ausgang: null, verbucht: false, wartet: false,
+  sel: null, letzt: null, tipp: [], gen: 0, antwortzeit: 450 };
+const brett3 = new BrettAnsicht($('brett3'), (f) => mattKlick(f));
+const zuegeText = (n, mehrzahl = 'Züge') => (n === 1 ? '1 Zug' : `${n} ${mehrzahl}`);
+const mattStand = () => laden('sc_matt', {});
+
+function mattAuswahl() {
+  uebung.gen++; uebung.chess = null;
+  const stand = mattStand(); const naechste = matt.vorschlag(stand);
+  $('m-liste').innerHTML = Object.entries(matt.ARTEN).map(([art, a]) => {
+    const s = stand[art]; const sitzt = s && s.reihe >= matt.SITZT_AB;
+    const teile = !s ? ['Noch nicht geübt'] : [sitzt ? 'Sitzt' : `${s.reihe} von ${matt.SITZT_AB} sauber`];
+    if (s && s.rekord) teile.push(`Rekord: ${zuegeText(s.rekord)}`);
+    if (s && s.patt) teile.push(`${s.patt}x Patt`);
+    return `<div class="uebung"><div><b>${a.name}</b><div class="leise">${a.text}</div><div class="stand${sitzt ? ' sitzt' : ''}">${teile.join(' · ')}</div></div>
+      <button data-art="${art}"${art === naechste ? ' class="gruen"' : ''} aria-label="${a.name} üben">Üben</button></div>`;
+  }).join('');
+  $('m-liste').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { uebung.art = b.dataset.art; mattNeu(); }));
+  $('m-wahl').hidden = false; $('m-spiel').hidden = true;
+}
+function mattNeu() {
+  const chess = matt.stellung(uebung.art);
+  Object.assign(uebung, { chess, ich: chess.turn(), zuege: 0, hilfe: false, tipps: 0, ausgang: null, verbucht: false, wartet: false,
+    sel: null, letzt: null, tipp: [], gen: uebung.gen + 1 });
+  brett3.gedreht = uebung.ich === 'b';
+  $('m-wahl').hidden = true; $('m-spiel').hidden = false;
+  $('m-name').textContent = matt.ARTEN[uebung.art].name;
+  mattMelde(`Du hast ${uebung.ich === 'w' ? 'Weiß' : 'Schwarz'} und bist am Zug. Setz matt, ohne patt zu setzen.`);
+  zeichne3();
+}
+const mattMelde = (text, art = '') => { $('m-meldung').className = art; $('m-meldung').innerHTML = text; };
+
+function zeichne3() {
+  const u = uebung; const c = u.chess; const patt = u.ausgang === 'patt';
+  brett3.zeige(c, { letzt: patt ? null : u.letzt, sel: u.sel, ziele: u.sel ? c.moves({ square: u.sel, verbose: true }) : [],
+    tipp: u.tipp, gesperrt: patt ? matt.koenigsfelder(c) : [] });
+  $('m-tipp').disabled = u.wartet || !!u.ausgang || u.tipps >= 2;
+  $('m-tipp').textContent = u.tipps === 1 ? '💡 Zug zeigen' : '💡 Tipp';
+  $('m-zurueck').disabled = u.wartet || !u.zuege || u.ausgang === 'matt';
+  $('m-neu').textContent = u.ausgang ? 'Nächste Stellung' : 'Andere Stellung';
+  $('m-neu').classList.toggle('gruen', u.ausgang === 'matt');                          // Grün ist, was jetzt sinnvoll ist
+  $('m-zurueck').classList.toggle('gruen', !!u.ausgang && u.ausgang !== 'matt');
+}
+function mattKlick(feld) {
+  const u = uebung;
+  if (!u.chess || u.wartet || u.ausgang) return;
+  u.tipp = [];
+  const zug = u.sel && u.chess.moves({ square: u.sel, verbose: true }).find((m) => m.to === feld);
+  if (zug) { mattZiehe(zug); return; }
+  const p = u.chess.get(feld);
+  u.sel = p && p.color === u.ich ? feld : null;
+  zeichne3();
+}
+function mattZiehe(zug) {
+  const u = uebung; const fenVor = u.chess.fen();
+  u.chess.move(zug.san);
+  u.zuege++; u.tipps = 0; u.sel = null; u.letzt = { from: zug.from, to: zug.to };
+  const ausgang = matt.urteil(u.chess);
+  if (ausgang) mattEnde(ausgang, { fenVor });
+  else {
+    u.wartet = true; const gen = ++u.gen;
+    mattMelde(`Zug ${u.zuege}`, 'leise');
+    setTimeout(() => { if (gen === u.gen) mattAntwort(); }, u.antwortzeit);
+  }
+  zeichne3();
+}
+function mattAntwort() {
+  const u = uebung; const zug = matt.verteidige(u.chess);
+  u.chess.move(zug.san);
+  u.wartet = false; u.letzt = { from: zug.from, to: zug.to };
+  const ausgang = matt.urteil(u.chess);
+  if (ausgang) mattEnde(ausgang, { geschlagen: zug.captured });
+  else if (zug.captured) mattMelde(`Der König hat ${matt.figurName(zug.captured)} geschlagen. Achte darauf, was er erreicht.`, 'warnung');
+  zeichne3();
+}
+function mattEnde(ausgang, { fenVor, geschlagen } = {}) {
+  const u = uebung; u.ausgang = ausgang;
+  const stand = mattStand();
+  if (!u.verbucht) { u.verbucht = true; matt.verbuche(stand, u.art, ausgang, u.zuege, u.hilfe); speichern('sc_matt', stand); }
+  if (ausgang === 'matt') {
+    const s = stand[u.art] || { reihe: 0 };
+    mattMelde(`<b>Matt in ${zuegeText(u.zuege, 'Zügen')}, ohne Patt.</b> ${u.hilfe ? 'Mit Hilfe zählt es noch nicht als sauber.'
+      : s.reihe >= matt.SITZT_AB ? 'Diese Übung sitzt.' : `Das ist ${s.reihe} von ${matt.SITZT_AB} sauber hintereinander.`}`
+      + (matt.HOECHSTENS[u.art] ? `<p class="leise">Mit bestem Spiel geht es aus jeder Stellung in höchstens ${matt.HOECHSTENS[u.art]} Zügen.</p>` : ''),
+    u.hilfe ? 'warnung' : 'richtig');
+  } else if (ausgang === 'patt') mattMelde(`${matt.erklaerePatt(fenVor, u.chess, de)}<p>${matt.PRUEFFRAGE}</p>`, 'falsch');
+  else mattMelde(matt.erklaereRemis(ausgang, geschlagen), 'falsch');
+}
+$('m-neu').onclick = mattNeu;
+$('m-andere').onclick = mattAuswahl;
+$('m-zurueck').onclick = () => {   // dein letzter Zug und die Antwort darauf. Danach zählt die Stellung nicht mehr als sauber
+  const u = uebung;
+  if (!u.zuege || u.wartet || u.ausgang === 'matt') return;
+  u.gen++; u.chess.undo();
+  if (u.chess.turn() !== u.ich) u.chess.undo();
+  const l = u.chess.history({ verbose: true }).pop();
+  Object.assign(u, { zuege: u.zuege - 1, hilfe: true, ausgang: null, tipps: 0, tipp: [], sel: null, letzt: l ? { from: l.from, to: l.to } : null });
+  mattMelde('Zurückgenommen. ' + matt.PRUEFFRAGE, 'leise');
+  zeichne3();
+};
+$('m-tipp').onclick = async () => {   // erst die Idee, dann der Zug
+  const u = uebung;
+  if (u.wartet || u.ausgang) return;
+  u.hilfe = true; u.tipps++; u.sel = null;
+  if (u.tipps === 1) { mattMelde(matt.ARTEN[u.art].idee, 'hinweis'); zeichne3(); return; }
+  const gen = ++u.gen; const c = u.chess; const sofort = matt.mattzuege(c)[0];
+  let zug = sofort && c.moves({ verbose: true }).find((m) => m.san === sofort);
+  if (!zug) {
+    u.wartet = true; mattMelde('Stockfish sucht einen guten Zug ...', 'leise'); zeichne3();
+    let r = null;
+    try { r = await engine.bewerte(c.fen(), 14); } catch {}
+    if (gen !== u.gen) return;
+    u.wartet = false;
+    zug = r && r.best && c.moves({ verbose: true }).find((m) => m.from + m.to === r.best.slice(0, 4));
+  }
+  if (zug) { u.tipp = [zug.from, zug.to]; mattMelde(`Gut ist hier <b>${de(zug.san)}</b>.`, 'hinweis'); }
+  else { u.tipps = 1; mattMelde('Gerade ging das nicht. Versuch es noch einmal.', 'warnung'); }
+  zeichne3();
+};
+mattAuswahl();
+
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').then((r) => r.update()).catch(() => {});
+window.__sc = { spiel, analyse, engine, STUFEN, uebung, matt, genauigkeit };   // zum Testen im Browser
